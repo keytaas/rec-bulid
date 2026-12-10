@@ -1,0 +1,87 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+env:
+  PRIVATE_REPO: keytaas/Proyect_rec_ios
+  RELEASE_TAG: Ref
+  GODOT_VERSION: "4.4.1"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Fetch APK from private repo
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+        run: |
+          gh release download "$RELEASE_TAG" --repo "$PRIVATE_REPO" --pattern '*.apk' --dir work --clobber
+          mv work/*.apk work/game.apk
+
+      - name: Install Godot (mono) and export templates
+        run: |
+          B=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
+          curl -sSL -o godot.zip "$B/Godot_v${GODOT_VERSION}-stable_mono_macos.universal.zip"
+          curl -sSL -o tpl.tpz   "$B/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz"
+          unzip -q godot.zip -d godot_app
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable.mono"
+          mkdir -p "$T" tpl && unzip -q tpl.tpz -d tpl && cp -R tpl/templates/* "$T/"
+
+      - name: Install GDRE Tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo GDRETools/gdsdecomp --pattern '*macos*' --dir gdre --clobber
+          cd gdre && unzip -q ./*.zip
+
+      - name: Recover Godot project from the APK
+        run: |
+          GDRE=$(find gdre -type f -path '*Contents/MacOS/*' | head -1)
+          chmod +x "$GDRE"
+          "$GDRE" --headless --recover=work/game.apk --output-dir=proj > recover.log 2>&1 || true
+          tail -5 recover.log
+          mkdir -p apkx && unzip -q -o work/game.apk 'assets/*' -x 'assets/.godot/*' -d apkx
+          (cd apkx/assets && find . -name '*.cs' | while read -r f; do mkdir -p "../../proj/$(dirname "$f")"; cp "$f" "../../proj/$f"; done)
+          cp ci/REC.csproj proj/REC.csproj
+          cp ci/export_presets.cfg proj/export_presets.cfg
+          echo "cs files: $(find proj -name '*.cs' | wc -l)"
+
+      - name: Import, build C# and export Xcode project
+        run: |
+          GODOT="$PWD/$(find godot_app -type f -path '*Contents/MacOS/Godot' | head -1)"
+          cd proj
+          "$GODOT" --headless --import > ../import.log 2>&1 || true
+          dotnet build REC.csproj -c Release > ../dotnet.log 2>&1 || true
+          mkdir -p ../out
+          "$GODOT" --headless --export-release iOS ../out/REC.xcodeproj > ../export.log 2>&1 || true
+          tail -15 ../export.log
+          ls ../out | head
+
+      - name: Build unsigned app and package IPA
+        run: |
+          cd out
+          xcodebuild -project REC.xcodeproj -scheme REC -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" SYMROOT="$PWD/build" build > ../xcode.log 2>&1 || true
+          tail -15 ../xcode.log
+          APP=$(find build -name '*.app' -maxdepth 3 | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/ && zip -qry ../REC-unsigned.ipa Payload
+          ls -la ../REC-unsigned.ipa
+
+      - name: Send results to the private repo (nothing is kept here)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+        run: |
+          mkdir -p res && cp -f *.log res/ 2>/dev/null || true
+          [ -f REC-unsigned.ipa ] && cp REC-unsigned.ipa res/
+          cd res && zip -q logs.zip *.log && ls
+          gh release upload "$RELEASE_TAG" --repo "$PRIVATE_REPO" --clobber logs.zip $( [ -f REC-unsigned.ipa ] && echo REC-unsigned.ipa )
