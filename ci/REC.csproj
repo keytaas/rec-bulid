@@ -6,4 +6,8 @@
     <AssemblyName>REC</AssemblyName>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <!-- Godot finds script classes by reflection; keep the whole game assembly when trimming/AOT (iOS) -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="REC" />
+  </ItemGroup>
 </Project>
