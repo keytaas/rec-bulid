@@ -65,6 +65,8 @@ jobs:
           rm -f proj/_decomp/*.csproj
           rm -rf proj/_decomp/obj proj/_decomp/bin
           echo "decompiled cs files: $(find proj/_decomp -name '*.cs' | wc -l)" | tee -a ilspy.log
+          zip -qr decomp.zip proj/_decomp
+          (cd proj/_decomp && find . -name "*.cs" | sort) > decomp_files.log
           cp ci/REC.csproj proj/REC.csproj
           cp ci/export_presets.cfg proj/export_presets.cfg
           echo "cs files: $(find proj -name '*.cs' | wc -l)"
@@ -111,5 +113,6 @@ jobs:
         run: |
           mkdir -p res && cp -f *.log res/ 2>/dev/null || true
           [ -f REC-unsigned.ipa ] && cp REC-unsigned.ipa res/
+          cp -f decomp.zip res/ 2>/dev/null || true
           cd res && zip -q logs.zip *.log && ls
-          gh release upload "$RELEASE_TAG" --repo "$PRIVATE_REPO" --clobber logs.zip $( [ -f REC-unsigned.ipa ] && echo REC-unsigned.ipa )
+          gh release upload "$RELEASE_TAG" --repo "$PRIVATE_REPO" --clobber logs.zip $( [ -f decomp.zip ] && echo decomp.zip ) $( [ -f REC-unsigned.ipa ] && echo REC-unsigned.ipa )
