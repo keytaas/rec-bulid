@@ -53,6 +53,8 @@ jobs:
           # ModLoader (unused by the game) crashes at startup on iOS: remove its autoloads
           sed -i '' -e '/^ModLoaderStore=/d' -e '/^ModLoader=/d' proj/project.godot
           echo "modloader autoload lines left: $(grep -c '^ModLoader' proj/project.godot || true)"
+          # write a log file on device (find godot.log in the Files app)
+          printf '\n[debug]\n\nfile_logging/enable_file_logging.mobile=true\nfile_logging/log_path="user://logs/godot.log"\n' >> proj/project.godot
           cp ci/REC.csproj proj/REC.csproj
           cp ci/export_presets.cfg proj/export_presets.cfg
           echo "cs files: $(find proj -name '*.cs' | wc -l)"
