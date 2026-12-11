@@ -58,6 +58,7 @@ jobs:
           # The exported .cs files are empty placeholders: the real code only exists in the compiled REC.dll. Decompile it.
           dotnet tool install --global ilspycmd --version 8.2.0.7535 > ilspy.log 2>&1 || dotnet tool install --global ilspycmd >> ilspy.log 2>&1 || true
           export PATH="$PATH:$HOME/.dotnet/tools"
+          export DOTNET_ROLL_FORWARD=Major
           mkdir -p apkdll && unzip -q -o work/game.apk 'assets/.godot/mono/publish/arm64/*' -d apkdll
           DLLDIR="$PWD/apkdll/assets/.godot/mono/publish/arm64"
           ilspycmd -p -o proj/_decomp --nested-directories -r "$DLLDIR" "$DLLDIR/REC.dll" >> ilspy.log 2>&1 || true
