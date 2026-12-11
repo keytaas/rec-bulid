@@ -66,9 +66,22 @@ jobs:
           "$GODOT" --headless --import > ../import.log 2>&1 || true
           dotnet build REC.csproj -c Release > ../dotnet.log 2>&1 || true
           mkdir -p ../out
-          "$GODOT" --headless --export-release iOS ../out/REC.xcodeproj > ../export.log 2>&1 || true
+          "$GODOT" --headless --verbose --export-release iOS ../out/REC.xcodeproj > ../export.log 2>&1 || true
           tail -15 ../export.log
           ls ../out | head
+
+      - name: AOT diagnostics
+        run: |
+          {
+            echo "cs files in proj: $(find proj -name '*.cs' | wc -l)"
+            echo "REC.dll:"; ls -la proj/.godot/mono/temp/bin/Release/ 2>&1 | head
+            for f in $(find out -path '*ios-arm64/*' -name 'REC' -type f | head -3); do
+              echo "== $f $(stat -f%z "$f")"
+              for k in SaveManager ShowTapes GravityTracker Bodies; do echo "$k: $(strings -n 4 "$f" | grep -c "$k")"; done
+            done
+            grep -iE 'dotnet publish|PublishAot|TrimmerRoot|Ilc' export.log | cut -c1-400 | head -20
+          } > aotcheck.log 2>&1 || true
+          cat aotcheck.log | head -40
 
       - name: Build unsigned app and package IPA
         run: |
