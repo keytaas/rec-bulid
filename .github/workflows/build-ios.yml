@@ -50,6 +50,9 @@ jobs:
           tail -5 recover.log
           mkdir -p apkx && unzip -q -o work/game.apk 'assets/*' -x 'assets/.godot/*' -d apkx
           (cd apkx/assets && find . -name '*.cs' | while read -r f; do mkdir -p "../../proj/$(dirname "$f")"; cp "$f" "../../proj/$f"; done)
+          # ModLoader (unused by the game) crashes at startup on iOS: remove its autoloads
+          sed -i '' -e '/^ModLoaderStore=/d' -e '/^ModLoader=/d' proj/project.godot
+          echo "modloader autoload lines left: $(grep -c '^ModLoader' proj/project.godot || true)"
           cp ci/REC.csproj proj/REC.csproj
           cp ci/export_presets.cfg proj/export_presets.cfg
           echo "cs files: $(find proj -name '*.cs' | wc -l)"
