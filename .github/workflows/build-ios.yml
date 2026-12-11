@@ -65,6 +65,7 @@ jobs:
           rm -f proj/_decomp/*.csproj
           rm -rf proj/_decomp/obj proj/_decomp/bin
           echo "decompiled cs files: $(find proj/_decomp -name '*.cs' | wc -l)" | tee -a ilspy.log
+          sed -i '' '/RefSafetyRules/d' proj/_decomp/Properties/AssemblyInfo.cs
           zip -qr decomp.zip proj/_decomp
           (cd proj/_decomp && find . -name "*.cs" | sort) > decomp_files.log
           cp ci/REC.csproj proj/REC.csproj

@@ -18,4 +18,9 @@
   <ItemGroup>
     <TrimmerRootAssembly Include="REC" />
   </ItemGroup>
+  <!-- The other .cs files on disk are empty placeholders / duplicates: compile only the decompiled code -->
+  <ItemGroup>
+    <Compile Remove="**/*.cs" />
+    <Compile Include="_decomp/**/*.cs" />
+  </ItemGroup>
 </Project>
