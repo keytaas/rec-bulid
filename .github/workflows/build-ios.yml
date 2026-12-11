@@ -55,6 +55,15 @@ jobs:
           echo "modloader autoload lines left: $(grep -c '^ModLoader' proj/project.godot || true)"
           # write a log file on device (find godot.log in the Files app)
           printf '\n[debug]\n\nfile_logging/enable_file_logging.mobile=true\nfile_logging/log_path="user://logs/godot.log"\n' >> proj/project.godot
+          # The exported .cs files are empty placeholders: the real code only exists in the compiled REC.dll. Decompile it.
+          dotnet tool install --global ilspycmd --version 8.2.0.7535 > ilspy.log 2>&1 || dotnet tool install --global ilspycmd >> ilspy.log 2>&1 || true
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          mkdir -p apkdll && unzip -q -o work/game.apk 'assets/.godot/mono/publish/arm64/*' -d apkdll
+          DLLDIR="$PWD/apkdll/assets/.godot/mono/publish/arm64"
+          ilspycmd -p -o proj/_decomp --nested-directories -r "$DLLDIR" "$DLLDIR/REC.dll" >> ilspy.log 2>&1 || true
+          rm -f proj/_decomp/*.csproj
+          rm -rf proj/_decomp/obj proj/_decomp/bin
+          echo "decompiled cs files: $(find proj/_decomp -name '*.cs' | wc -l)" | tee -a ilspy.log
           cp ci/REC.csproj proj/REC.csproj
           cp ci/export_presets.cfg proj/export_presets.cfg
           echo "cs files: $(find proj -name '*.cs' | wc -l)"

@@ -5,10 +5,14 @@
     <RootNamespace>REC</RootNamespace>
     <AssemblyName>REC</AssemblyName>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <IlcTrimMetadata>false</IlcTrimMetadata>
-    <IlcGenerateStackTraceData>true</IlcGenerateStackTraceData>
-    <IlcDisableReflection>false</IlcDisableReflection>
-    <TrimMode>partial</TrimMode>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- The code is decompiled from an already-generated assembly: do not run Godot source generators again -->
+    <DisableImplicitGodotGeneratorReferences>true</DisableImplicitGodotGeneratorReferences>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0108;CS0114;CS0219;CS0162;CS0168;CS0169;CS0649;CS8632;CS0618;CS1591;CS0105;CS0436;CS8981</NoWarn>
   </PropertyGroup>
   <!-- Godot finds script classes by reflection; keep the whole game assembly when trimming/AOT (iOS) -->
   <ItemGroup>
